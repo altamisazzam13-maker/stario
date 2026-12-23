@@ -48,7 +48,7 @@ public class DepthMaskHelper {
     }
 
     private static void toast(Context context, String msg) {
-        mainHandler.post(() -> Toast.makeText(context.getApplicationContext(), "Depth: " + msg, Toast.LENGTH_LONG).show());
+        // debug toast disabled
     }
 
     public static void clearCache(Context context) {
@@ -172,11 +172,17 @@ public class DepthMaskHelper {
                                     int personPixels = 0;
                                     for (int i = 0; i < maskW * maskH; i++) {
                                         float confidence = buffer.getFloat();
-                                        if (confidence > 0.4f) {
+                                        if (confidence <= 0.55f) {
+                                            outPixels[i] = Color.TRANSPARENT;
+                                        } else if (confidence >= 0.85f) {
                                             outPixels[i] = srcPixels[i];
                                             personPixels++;
                                         } else {
-                                            outPixels[i] = Color.TRANSPARENT;
+                                            float alphaFactor = (confidence - 0.55f) / 0.30f;
+                                            int c = srcPixels[i];
+                                            int a = Math.round(Color.alpha(c) * alphaFactor);
+                                            outPixels[i] = Color.argb(a, Color.red(c), Color.green(c), Color.blue(c));
+                                            personPixels++;
                                         }
                                     }
                                     toast(context, "OK " + maskW + "x" + maskH + " px=" + personPixels);
