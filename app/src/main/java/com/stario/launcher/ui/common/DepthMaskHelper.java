@@ -14,6 +14,7 @@ import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import android.util.Log;
+import android.widget.Toast;
 
 import com.google.mlkit.vision.common.InputImage;
 import com.google.mlkit.vision.segmentation.Segmentation;
@@ -44,6 +45,10 @@ public class DepthMaskHelper {
 
     public static Bitmap getCachedMask() {
         return cachedMask;
+    }
+
+    private static void toast(Context context, String msg) {
+        mainHandler.post(() -> Toast.makeText(context.getApplicationContext(), "Depth: " + msg, Toast.LENGTH_LONG).show());
     }
 
     public static void clearCache(Context context) {
@@ -78,6 +83,7 @@ public class DepthMaskHelper {
                 Bitmap loaded = BitmapFactory.decodeFile(maskFile.getAbsolutePath());
                 cachedMask = loaded;
                 isProcessing = false;
+                toast(context, loaded != null ? "Loaded cache OK" : "Cache corrupt");
                 if (listener != null && loaded != null) {
                     mainHandler.post(() -> listener.onReady(loaded));
                 }
@@ -91,7 +97,7 @@ public class DepthMaskHelper {
             try {
                 Drawable drawable = wm.getDrawable();
                 if (drawable == null) {
-                    Log.e(TAG, "Wallpaper drawable is null");
+                    toast(context, "Wallpaper drawable NULL");
                     isProcessing = false;
                     return;
                 }
@@ -149,7 +155,7 @@ public class DepthMaskHelper {
                                             outPixels[i] = Color.TRANSPARENT;
                                         }
                                     }
-                                    Log.d(TAG, "Mask generated: " + maskW + "x" + maskH + ", personPixels=" + personPixels);
+                                    toast(context, "OK " + maskW + "x" + maskH + " px=" + personPixels);
                                     result.setPixels(outPixels, 0, maskW, 0, 0, maskW, maskH);
 
                                     try (FileOutputStream fos = new FileOutputStream(maskFile)) {
@@ -162,7 +168,7 @@ public class DepthMaskHelper {
                                         mainHandler.post(() -> listener.onReady(result));
                                     }
                                 } catch (Throwable e) {
-                                    Log.e(TAG, "Mask post-process error", e);
+                                    toast(context, "PostErr: " + e.getMessage());
                                 } finally {
                                     segmenter.close();
                                     isProcessing = false;
@@ -170,12 +176,12 @@ public class DepthMaskHelper {
                             });
                         })
                         .addOnFailureListener(e -> {
-                            Log.e(TAG, "ML Kit segmentation failed", e);
+                            toast(context, "MLKitFail: " + e.getMessage());
                             segmenter.close();
                             isProcessing = false;
                         });
             } catch (Throwable e) {
-                Log.e(TAG, "ensureMask error", e);
+                toast(context, "Err: " + e.getClass().getSimpleName());
                 isProcessing = false;
             }
         });
