@@ -180,7 +180,7 @@ public class StylizedClockView extends View implements SensorEventListener {
     @Override
     protected void onAttachedToWindow() {
         super.onAttachedToWindow();
-        DepthMaskHelper.ensureMask(getContext(), mask -> invalidate());
+        try { DepthMaskHelper.ensureMask(getContext(), mask -> postInvalidate()); } catch (Throwable ignored) {}
 
         if (accelerometer != null) {
             sensorManager.registerListener(this, accelerometer, SensorManager.SENSOR_DELAY_UI);

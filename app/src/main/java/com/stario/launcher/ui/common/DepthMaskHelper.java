@@ -90,8 +90,8 @@ public class DepthMaskHelper {
                     wallpaper = ((BitmapDrawable) drawable).getBitmap();
                 } else {
                     wallpaper = Bitmap.createBitmap(
-                            drawable.getIntrinsicWidth(),
-                            drawable.getIntrinsicHeight(),
+                            Math.max(1, drawable.getIntrinsicWidth()),
+                            Math.max(1, drawable.getIntrinsicHeight()),
                             Bitmap.Config.ARGB_8888
                     );
                     Canvas c = new Canvas(wallpaper);
@@ -149,7 +149,7 @@ public class DepthMaskHelper {
                                     if (listener != null) {
                                         mainHandler.post(() -> listener.onReady(result));
                                     }
-                                } catch (Exception ignored) {
+                                } catch (Throwable ignored) {
                                 } finally {
                                     segmenter.close();
                                     isProcessing = false;
@@ -160,7 +160,7 @@ public class DepthMaskHelper {
                             segmenter.close();
                             isProcessing = false;
                         });
-            } catch (Exception e) {
+            } catch (Throwable e) {
                 isProcessing = false;
             }
         });
