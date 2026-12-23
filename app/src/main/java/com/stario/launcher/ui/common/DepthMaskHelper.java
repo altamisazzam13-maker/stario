@@ -66,9 +66,14 @@ public class DepthMaskHelper {
         File maskFile = new File(context.getFilesDir(), MASK_FILENAME);
         WallpaperManager wm = WallpaperManager.getInstance(context);
 
+        toast(context, "START");
         int currentId = -1;
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-            currentId = wm.getWallpaperId(WallpaperManager.FLAG_SYSTEM);
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+                currentId = wm.getWallpaperId(WallpaperManager.FLAG_SYSTEM);
+            }
+        } catch (Throwable e) {
+            toast(context, "IdErr: " + e.getClass().getSimpleName());
         }
         int savedId = prefs.getInt(KEY_WALLPAPER_ID, -2);
 
