@@ -183,7 +183,7 @@ public class StylizedClockView extends View implements SensorEventListener {
         try { DepthMaskHelper.ensureMask(getContext(), mask -> postInvalidate()); } catch (Throwable ignored) {}
 
         if (accelerometer != null) {
-            sensorManager.registerListener(this, accelerometer, SensorManager.SENSOR_DELAY_UI);
+            // Sensor disabled for clean static iOS depth effect
         }
     }
 
@@ -562,12 +562,12 @@ public class StylizedClockView extends View implements SensorEventListener {
 
         // Time drawing with Dynamic 3D Depth Shadow
         double rad = Math.toRadians(gravityAngle);
-        float maxDepthOffset = 6f;
+        float maxDepthOffset = 0f;
         float shadowDx = (float) Math.sin(rad) * maxDepthOffset;
         float shadowDy = (float) Math.cos(rad) * maxDepthOffset;
 
-        hourPaint.setShadowLayer(18f, shadowDx * 2f, shadowDy * 2f, Color.argb(140, 0, 0, 0));
-        minutePaint.setShadowLayer(14f, shadowDx * 1.5f, shadowDy * 1.5f, Color.argb(130, 0, 0, 0));
+        hourPaint.clearShadowLayer();
+        minutePaint.clearShadowLayer();
 
         Paint depthLayerPaint = new Paint(hourPaint);
         depthLayerPaint.clearShadowLayer();
