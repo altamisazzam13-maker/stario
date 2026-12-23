@@ -657,7 +657,11 @@ public class StylizedClockView extends View implements SensorEventListener {
             canvas.drawText("PM", pmTextX, pmTextY, amPmPaint);
         }
 
-        android.graphics.Bitmap depthMask = (preferences != null && preferences.getBoolean(DEPTH_ENABLED_KEY, true)) ? DepthMaskHelper.getCachedMask() : null;
+        boolean depthOn = (preferences != null && preferences.getBoolean(DEPTH_ENABLED_KEY, true));
+        if (depthOn && DepthMaskHelper.getCachedMask() == null) {
+            try { DepthMaskHelper.ensureMask(getContext(), mask -> postInvalidate()); } catch (Throwable ignored) {}
+        }
+        android.graphics.Bitmap depthMask = depthOn ? DepthMaskHelper.getCachedMask() : null;
         if (depthMask != null && !depthMask.isRecycled()) {
             int[] loc = new int[2];
             getLocationOnScreen(loc);
