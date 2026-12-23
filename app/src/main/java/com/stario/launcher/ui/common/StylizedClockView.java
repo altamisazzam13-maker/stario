@@ -46,6 +46,7 @@ import java.util.Locale;
 public class StylizedClockView extends View implements SensorEventListener {
     public static final String BACKGROUND_ALPHA_KEY = "com.stario.BACKGROUND_ALPHA";
     public static final String IMPERIAL_KEY = "com.stario.IMPERIAL";
+    public static final String DEPTH_ENABLED_KEY = "com.stario.DEPTH_ENABLED";
 
     private static final float MIN_SCALING_RATIO_THRESHOLD = 0.2f;
     private static final float LYING_ON_TABLE_THRESHOLD = 8.5f;
@@ -656,7 +657,7 @@ public class StylizedClockView extends View implements SensorEventListener {
             canvas.drawText("PM", pmTextX, pmTextY, amPmPaint);
         }
 
-        android.graphics.Bitmap depthMask = DepthMaskHelper.getCachedMask();
+        android.graphics.Bitmap depthMask = (preferences != null && preferences.getBoolean(DEPTH_ENABLED_KEY, true)) ? DepthMaskHelper.getCachedMask() : null;
         if (depthMask != null && !depthMask.isRecycled()) {
             int[] loc = new int[2];
             getLocationOnScreen(loc);

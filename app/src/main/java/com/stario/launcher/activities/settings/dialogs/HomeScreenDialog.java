@@ -271,6 +271,13 @@ public class HomeScreenDialog extends ActionDialog {
                         clockPrefs.edit()
                                 .putBoolean(StylizedClockView.IMPERIAL_KEY, checked)
                                 .apply());
+
+        setupSwitch(root.findViewById(R.id.depth_clock), root.findViewById(R.id.depth_clock_container),
+                clockPrefs.getBoolean(StylizedClockView.DEPTH_ENABLED_KEY, true),
+                (button, checked) ->
+                        clockPrefs.edit()
+                                .putBoolean(StylizedClockView.DEPTH_ENABLED_KEY, checked)
+                                .apply());
     }
 
     private void initWeatherSection() {
