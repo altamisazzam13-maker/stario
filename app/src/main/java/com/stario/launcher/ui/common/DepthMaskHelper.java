@@ -83,8 +83,11 @@ public class DepthMaskHelper {
 
                 if (cachedMask != null && currentId == savedId) {
                     isProcessing = false;
-                    if (listener != null) mainHandler.post(() -> listener.onReady(cachedMask));
                     return;
+                }
+                if (currentId != savedId) {
+                    cachedMask = null;
+                    if (maskFile.exists()) maskFile.delete();
                 }
 
                 if (maskFile.exists() && currentId == savedId && cachedMask == null) {

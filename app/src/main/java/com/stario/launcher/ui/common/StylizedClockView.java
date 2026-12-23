@@ -518,7 +518,7 @@ public class StylizedClockView extends View implements SensorEventListener {
         }
 
         boolean depthOn = (preferences != null && preferences.getBoolean(DEPTH_ENABLED_KEY, true));
-        if (depthOn && DepthMaskHelper.getCachedMask() == null) {
+        if (depthOn) {
             try { DepthMaskHelper.ensureMask(getContext(), mask -> postInvalidate()); } catch (Throwable ignored) {}
         }
 
