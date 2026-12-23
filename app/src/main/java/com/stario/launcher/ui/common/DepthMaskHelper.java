@@ -126,11 +126,20 @@ public class DepthMaskHelper {
                     drawable.draw(c);
                 }
 
+                if (wallpaper.getConfig() != Bitmap.Config.ARGB_8888) {
+                    Bitmap software = wallpaper.copy(Bitmap.Config.ARGB_8888, false);
+                    if (software != null) wallpaper = software;
+                }
+
                 int maxDim = 1080;
                 float scale = Math.min(1f, (float) maxDim / Math.max(wallpaper.getWidth(), wallpaper.getHeight()));
                 int targetW = Math.max(1, Math.round(wallpaper.getWidth() * scale));
                 int targetH = Math.max(1, Math.round(wallpaper.getHeight() * scale));
                 Bitmap scaled = Bitmap.createScaledBitmap(wallpaper, targetW, targetH, true);
+                if (scaled.getConfig() != Bitmap.Config.ARGB_8888) {
+                    Bitmap softScaled = scaled.copy(Bitmap.Config.ARGB_8888, false);
+                    if (softScaled != null) scaled = softScaled;
+                }
 
                 SelfieSegmenterOptions segmenterOptions = new SelfieSegmenterOptions.Builder()
                         .setDetectorMode(SelfieSegmenterOptions.SINGLE_IMAGE_MODE)
@@ -194,7 +203,7 @@ public class DepthMaskHelper {
                             isProcessing = false;
                         });
             } catch (Throwable e) {
-                toast(context, "Err: " + e.getClass().getSimpleName());
+                toast(context, "Err: " + e.getClass().getSimpleName() + ": " + e.getMessage());
                 isProcessing = false;
             }
         });
