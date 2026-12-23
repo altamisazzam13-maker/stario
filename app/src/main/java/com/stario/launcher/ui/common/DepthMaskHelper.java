@@ -60,49 +60,56 @@ public class DepthMaskHelper {
 
     @SuppressLint("MissingPermission")
     public static void ensureMask(Context context, OnMaskReadyListener listener) {
-        if (isProcessing) return;
-
-        SharedPreferences prefs = context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE);
-        File maskFile = new File(context.getFilesDir(), MASK_FILENAME);
-        WallpaperManager wm = WallpaperManager.getInstance(context);
-
-        toast(context, "START");
-        int currentId = -1;
-        try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-                currentId = wm.getWallpaperId(WallpaperManager.FLAG_SYSTEM);
-            }
-        } catch (Throwable e) {
-            toast(context, "IdErr: " + e.getClass().getSimpleName());
-        }
-        int savedId = prefs.getInt(KEY_WALLPAPER_ID, -2);
-
-        if (cachedMask != null && currentId == savedId) {
-            if (listener != null) listener.onReady(cachedMask);
-            return;
-        }
-
-        if (maskFile.exists() && currentId == savedId && cachedMask == null) {
-            isProcessing = true;
-            executor.execute(() -> {
-                Bitmap loaded = BitmapFactory.decodeFile(maskFile.getAbsolutePath());
-                cachedMask = loaded;
-                isProcessing = false;
-                toast(context, loaded != null ? "Loaded cache OK" : "Cache corrupt");
-                if (listener != null && loaded != null) {
-                    mainHandler.post(() -> listener.onReady(loaded));
-                }
-            });
-            return;
-        }
+        if (context == null || isProcessing) return;
 
         isProcessing = true;
-        int finalCurrentId = currentId;
         executor.execute(() -> {
             try {
-                Drawable drawable = wm.getDrawable();
+                mainHandler.post(() -> toast(context, "START"));
+                
+                SharedPreferences prefs = context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE);
+                File maskFile = new File(context.getFilesDir(), MASK_FILENAME);
+                WallpaperManager wm = WallpaperManager.getInstance(context);
+
+                int currentId = -1;
+                try {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+                        currentId = wm.getWallpaperId(WallpaperManager.FLAG_SYSTEM);
+                    }
+                } catch (Throwable e) {
+                    Log.e(TAG, "Failed to get wallpaper ID", e);
+                }
+                int savedId = prefs.getInt(KEY_WALLPAPER_ID, -2);
+
+                if (cachedMask != null && currentId == savedId) {
+                    isProcessing = false;
+                    if (listener != null) mainHandler.post(() -> listener.onReady(cachedMask));
+                    return;
+                }
+
+                if (maskFile.exists() && currentId == savedId && cachedMask == null) {
+                    Bitmap loaded = BitmapFactory.decodeFile(maskFile.getAbsolutePath());
+                    if (loaded != null) {
+                        cachedMask = loaded;
+                        isProcessing = false;
+                        toast(context, "Loaded cache OK");
+                        if (listener != null) mainHandler.post(() -> listener.onReady(loaded));
+                        return;
+                    } else {
+                        toast(context, "Cache corrupt, re-processing");
+                        maskFile.delete();
+                    }
+                }
+
+                Drawable drawable = null;
+                try {
+                    drawable = wm.getDrawable();
+                } catch (Throwable e) {
+                    Log.e(TAG, "Failed to get wallpaper drawable", e);
+                }
+
                 if (drawable == null) {
-                    toast(context, "Wallpaper drawable NULL");
+                    toast(context, "Wallpaper NULL");
                     isProcessing = false;
                     return;
                 }
@@ -125,12 +132,13 @@ public class DepthMaskHelper {
                 int targetH = Math.max(1, Math.round(wallpaper.getHeight() * scale));
                 Bitmap scaled = Bitmap.createScaledBitmap(wallpaper, targetW, targetH, true);
 
-                SelfieSegmenterOptions options = new SelfieSegmenterOptions.Builder()
+                SelfieSegmenterOptions segmenterOptions = new SelfieSegmenterOptions.Builder()
                         .setDetectorMode(SelfieSegmenterOptions.SINGLE_IMAGE_MODE)
                         .build();
-                Segmenter segmenter = Segmentation.getClient(options);
+                Segmenter segmenter = Segmentation.getClient(segmenterOptions);
                 InputImage inputImage = InputImage.fromBitmap(scaled, 0);
 
+                int finalCurrentId1 = currentId;
                 segmenter.process(inputImage)
                         .addOnSuccessListener(segmentationMask -> {
                             executor.execute(() -> {
@@ -166,7 +174,7 @@ public class DepthMaskHelper {
                                     try (FileOutputStream fos = new FileOutputStream(maskFile)) {
                                         result.compress(Bitmap.CompressFormat.PNG, 100, fos);
                                     }
-                                    prefs.edit().putInt(KEY_WALLPAPER_ID, finalCurrentId).apply();
+                                    prefs.edit().putInt(KEY_WALLPAPER_ID, finalCurrentId1).apply();
                                     cachedMask = result;
 
                                     if (listener != null) {

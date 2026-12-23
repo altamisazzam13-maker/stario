@@ -511,10 +511,15 @@ public class StylizedClockView extends View implements SensorEventListener {
     }
 
     @Override
-    @SuppressLint("MissingSuperCall")
-    public void draw(@NonNull Canvas canvas) {
+    protected void onDraw(@NonNull Canvas canvas) {
+        super.onDraw(canvas);
         if (hourPaint == null) {
             return;
+        }
+
+        boolean depthOn = (preferences != null && preferences.getBoolean(DEPTH_ENABLED_KEY, true));
+        if (depthOn && DepthMaskHelper.getCachedMask() == null) {
+            try { DepthMaskHelper.ensureMask(getContext(), mask -> postInvalidate()); } catch (Throwable ignored) {}
         }
 
         // Background
@@ -657,10 +662,6 @@ public class StylizedClockView extends View implements SensorEventListener {
             canvas.drawText("PM", pmTextX, pmTextY, amPmPaint);
         }
 
-        boolean depthOn = (preferences != null && preferences.getBoolean(DEPTH_ENABLED_KEY, true));
-        if (depthOn && DepthMaskHelper.getCachedMask() == null) {
-            try { DepthMaskHelper.ensureMask(getContext(), mask -> postInvalidate()); } catch (Throwable ignored) {}
-        }
         android.graphics.Bitmap depthMask = depthOn ? DepthMaskHelper.getCachedMask() : null;
         if (depthMask != null && !depthMask.isRecycled()) {
             int[] loc = new int[2];
