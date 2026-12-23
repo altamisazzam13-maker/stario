@@ -13,6 +13,7 @@ import android.graphics.drawable.Drawable;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
+import android.util.Log;
 
 import com.google.mlkit.vision.common.InputImage;
 import com.google.mlkit.vision.segmentation.Segmentation;
@@ -22,10 +23,12 @@ import com.google.mlkit.vision.segmentation.selfie.SelfieSegmenterOptions;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 public class DepthMaskHelper {
+    private static final String TAG = "DepthMaskHelper";
     private static final String PREF_NAME = "depth_mask_prefs";
     private static final String KEY_WALLPAPER_ID = "last_wallpaper_id";
     private static final String MASK_FILENAME = "depth_person_mask.png";
@@ -41,6 +44,13 @@ public class DepthMaskHelper {
 
     public static Bitmap getCachedMask() {
         return cachedMask;
+    }
+
+    public static void clearCache(Context context) {
+        cachedMask = null;
+        File maskFile = new File(context.getFilesDir(), MASK_FILENAME);
+        if (maskFile.exists()) maskFile.delete();
+        context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE).edit().clear().apply();
     }
 
     @SuppressLint("MissingPermission")
@@ -81,33 +91,27 @@ public class DepthMaskHelper {
             try {
                 Drawable drawable = wm.getDrawable();
                 if (drawable == null) {
+                    Log.e(TAG, "Wallpaper drawable is null");
                     isProcessing = false;
                     return;
                 }
 
                 Bitmap wallpaper;
-                if (drawable instanceof BitmapDrawable) {
+                if (drawable instanceof BitmapDrawable && ((BitmapDrawable) drawable).getBitmap() != null) {
                     wallpaper = ((BitmapDrawable) drawable).getBitmap();
                 } else {
-                    wallpaper = Bitmap.createBitmap(
-                            Math.max(1, drawable.getIntrinsicWidth()),
-                            Math.max(1, drawable.getIntrinsicHeight()),
-                            Bitmap.Config.ARGB_8888
-                    );
+                    int w = Math.max(1, drawable.getIntrinsicWidth());
+                    int h = Math.max(1, drawable.getIntrinsicHeight());
+                    wallpaper = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
                     Canvas c = new Canvas(wallpaper);
                     drawable.setBounds(0, 0, c.getWidth(), c.getHeight());
                     drawable.draw(c);
                 }
 
-                if (wallpaper == null) {
-                    isProcessing = false;
-                    return;
-                }
-
                 int maxDim = 1080;
                 float scale = Math.min(1f, (float) maxDim / Math.max(wallpaper.getWidth(), wallpaper.getHeight()));
-                int targetW = Math.round(wallpaper.getWidth() * scale);
-                int targetH = Math.round(wallpaper.getHeight() * scale);
+                int targetW = Math.max(1, Math.round(wallpaper.getWidth() * scale));
+                int targetH = Math.max(1, Math.round(wallpaper.getHeight() * scale));
                 Bitmap scaled = Bitmap.createScaledBitmap(wallpaper, targetW, targetH, true);
 
                 SelfieSegmenterOptions options = new SelfieSegmenterOptions.Builder()
@@ -121,23 +125,31 @@ public class DepthMaskHelper {
                             executor.execute(() -> {
                                 try {
                                     ByteBuffer buffer = segmentationMask.getBuffer();
+                                    buffer.order(ByteOrder.nativeOrder());
                                     int maskW = segmentationMask.getWidth();
                                     int maskH = segmentationMask.getHeight();
 
+                                    Bitmap matchedScaled = (scaled.getWidth() == maskW && scaled.getHeight() == maskH)
+                                            ? scaled
+                                            : Bitmap.createScaledBitmap(scaled, maskW, maskH, true);
+
                                     Bitmap result = Bitmap.createBitmap(maskW, maskH, Bitmap.Config.ARGB_8888);
                                     int[] srcPixels = new int[maskW * maskH];
-                                    scaled.getPixels(srcPixels, 0, maskW, 0, 0, maskW, maskH);
+                                    matchedScaled.getPixels(srcPixels, 0, maskW, 0, 0, maskW, maskH);
 
                                     int[] outPixels = new int[maskW * maskH];
                                     buffer.rewind();
+                                    int personPixels = 0;
                                     for (int i = 0; i < maskW * maskH; i++) {
                                         float confidence = buffer.getFloat();
-                                        if (confidence > 0.6f) {
+                                        if (confidence > 0.4f) {
                                             outPixels[i] = srcPixels[i];
+                                            personPixels++;
                                         } else {
                                             outPixels[i] = Color.TRANSPARENT;
                                         }
                                     }
+                                    Log.d(TAG, "Mask generated: " + maskW + "x" + maskH + ", personPixels=" + personPixels);
                                     result.setPixels(outPixels, 0, maskW, 0, 0, maskW, maskH);
 
                                     try (FileOutputStream fos = new FileOutputStream(maskFile)) {
@@ -149,7 +161,8 @@ public class DepthMaskHelper {
                                     if (listener != null) {
                                         mainHandler.post(() -> listener.onReady(result));
                                     }
-                                } catch (Throwable ignored) {
+                                } catch (Throwable e) {
+                                    Log.e(TAG, "Mask post-process error", e);
                                 } finally {
                                     segmenter.close();
                                     isProcessing = false;
@@ -157,10 +170,12 @@ public class DepthMaskHelper {
                             });
                         })
                         .addOnFailureListener(e -> {
+                            Log.e(TAG, "ML Kit segmentation failed", e);
                             segmenter.close();
                             isProcessing = false;
                         });
             } catch (Throwable e) {
+                Log.e(TAG, "ensureMask error", e);
                 isProcessing = false;
             }
         });
