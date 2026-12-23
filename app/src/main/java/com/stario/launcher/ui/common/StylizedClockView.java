@@ -559,7 +559,25 @@ public class StylizedClockView extends View implements SensorEventListener {
         String hourStr = String.format(Locale.US, "%02d", hour);
         String minStr = String.format(Locale.US, "%02d", minute);
 
-        // Time drawing
+        // Time drawing with Dynamic 3D Depth Shadow
+        double rad = Math.toRadians(gravityAngle);
+        float maxDepthOffset = 6f;
+        float shadowDx = (float) Math.sin(rad) * maxDepthOffset;
+        float shadowDy = (float) Math.cos(rad) * maxDepthOffset;
+
+        hourPaint.setShadowLayer(18f, shadowDx * 2f, shadowDy * 2f, Color.argb(140, 0, 0, 0));
+        minutePaint.setShadowLayer(14f, shadowDx * 1.5f, shadowDy * 1.5f, Color.argb(130, 0, 0, 0));
+
+        Paint depthLayerPaint = new Paint(hourPaint);
+        depthLayerPaint.clearShadowLayer();
+        depthLayerPaint.setColor(Color.argb(65, 0, 0, 0));
+        canvas.drawText(hourStr, hourDrawX + shadowDx, hourDrawY + shadowDy, depthLayerPaint);
+
+        depthLayerPaint.setTextSize(minutePaint.getTextSize());
+        depthLayerPaint.setTypeface(minutePaint.getTypeface());
+        depthLayerPaint.setTextScaleX(minutePaint.getTextScaleX());
+        canvas.drawText(minStr, minuteDrawX + (shadowDx * 0.8f), minuteDrawY + (shadowDy * 0.8f), depthLayerPaint);
+
         outlinePaint.setAlpha(120);
 
         canvas.drawText(hourStr, hourDrawX, hourDrawY, hourPaint);
