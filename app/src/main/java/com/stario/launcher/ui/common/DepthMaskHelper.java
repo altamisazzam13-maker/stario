@@ -53,9 +53,9 @@ public class DepthMaskHelper {
 
     public static void clearCache(Context context) {
         cachedMask = null;
-        File maskFile = new File(context.getFilesDir(), MASK_FILENAME);
+        File maskFile = new File(context.getApplicationContext().getFilesDir(), MASK_FILENAME);
         if (maskFile.exists()) maskFile.delete();
-        context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE).edit().clear().apply();
+        context.getApplicationContext().getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE).edit().clear().apply();
     }
 
     @SuppressLint("MissingPermission")
@@ -67,9 +67,9 @@ public class DepthMaskHelper {
             try {
                 mainHandler.post(() -> toast(context, "START"));
                 
-                SharedPreferences prefs = context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE);
-                File maskFile = new File(context.getFilesDir(), MASK_FILENAME);
-                WallpaperManager wm = WallpaperManager.getInstance(context);
+                SharedPreferences prefs = context.getApplicationContext().getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE);
+                File maskFile = new File(context.getApplicationContext().getFilesDir(), MASK_FILENAME);
+                WallpaperManager wm = WallpaperManager.getInstance(context.getApplicationContext());
 
                 int currentId = -1;
                 try {
