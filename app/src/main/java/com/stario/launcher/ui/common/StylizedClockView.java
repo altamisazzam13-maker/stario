@@ -180,6 +180,7 @@ public class StylizedClockView extends View implements SensorEventListener {
     @Override
     protected void onAttachedToWindow() {
         super.onAttachedToWindow();
+        DepthMaskHelper.ensureMask(getContext(), mask -> invalidate());
 
         if (accelerometer != null) {
             sensorManager.registerListener(this, accelerometer, SensorManager.SENSOR_DELAY_UI);
@@ -653,6 +654,17 @@ public class StylizedClockView extends View implements SensorEventListener {
             }
 
             canvas.drawText("PM", pmTextX, pmTextY, amPmPaint);
+        }
+
+        android.graphics.Bitmap depthMask = DepthMaskHelper.getCachedMask();
+        if (depthMask != null && !depthMask.isRecycled()) {
+            int[] loc = new int[2];
+            getLocationOnScreen(loc);
+            int screenW = getResources().getDisplayMetrics().widthPixels;
+            int screenH = getResources().getDisplayMetrics().heightPixels;
+            android.graphics.Rect src = new android.graphics.Rect(0, 0, depthMask.getWidth(), depthMask.getHeight());
+            android.graphics.RectF dst = new android.graphics.RectF(-loc[0], -loc[1], screenW - loc[0], screenH - loc[1]);
+            canvas.drawBitmap(depthMask, src, dst, null);
         }
 
         postInvalidateOnAnimation();

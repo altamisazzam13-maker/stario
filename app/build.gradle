@@ -208,4 +208,6 @@ dependencies {
 
     debugImplementation 'com.prof18.rssparser:rssparser-android-debug:6.1.1'
     implementation 'com.prof18.rssparser:rssparser:6.1.1'
+    implementation 'com.google.mlkit:segmentation-selfie:16.0.0-beta6'
+
 }
