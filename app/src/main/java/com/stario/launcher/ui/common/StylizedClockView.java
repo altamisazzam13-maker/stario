@@ -666,11 +666,25 @@ public class StylizedClockView extends View implements SensorEventListener {
         if (depthMask != null && !depthMask.isRecycled()) {
             int[] loc = new int[2];
             getLocationOnScreen(loc);
-            int screenW = getResources().getDisplayMetrics().widthPixels;
-            int screenH = getResources().getDisplayMetrics().heightPixels;
-            android.graphics.Rect src = new android.graphics.Rect(0, 0, depthMask.getWidth(), depthMask.getHeight());
-            android.graphics.RectF dst = new android.graphics.RectF(-loc[0], -loc[1], screenW - loc[0], screenH - loc[1]);
-            canvas.drawBitmap(depthMask, src, dst, null);
+            android.util.DisplayMetrics realDm = new android.util.DisplayMetrics();
+            android.view.WindowManager wm = (android.view.WindowManager) getContext().getSystemService(android.content.Context.WINDOW_SERVICE);
+            if (wm != null) {
+                wm.getDefaultDisplay().getRealMetrics(realDm);
+            } else {
+                realDm = getResources().getDisplayMetrics();
+            }
+            float screenW = realDm.widthPixels;
+            float screenH = realDm.heightPixels;
+            float maskW = depthMask.getWidth();
+            float maskH = depthMask.getHeight();
+            float scale = Math.max(screenW / maskW, screenH / maskH);
+            float drawW = maskW * scale;
+            float drawH = maskH * scale;
+            float left = (screenW - drawW) / 2f - loc[0];
+            float top = (screenH - drawH) / 2f - loc[1];
+            android.graphics.RectF dst = new android.graphics.RectF(left, top, left + drawW, top + drawH);
+            android.graphics.Paint maskPaint = new android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG | android.graphics.Paint.ANTI_ALIAS_FLAG);
+            canvas.drawBitmap(depthMask, null, dst, maskPaint);
         }
 
         postInvalidateOnAnimation();
