@@ -1,5 +1,6 @@
 package com.stario.launcher.ui.common;
 
+import android.annotation.SuppressLint;
 import android.app.WallpaperManager;
 import android.content.Context;
 import android.content.SharedPreferences;
@@ -42,6 +43,7 @@ public class DepthMaskHelper {
         return cachedMask;
     }
 
+    @SuppressLint("MissingPermission")
     public static void ensureMask(Context context, OnMaskReadyListener listener) {
         if (isProcessing) return;
 
