@@ -35,6 +35,9 @@
         </intent>
     </queries>
 
+        <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />
+    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
+
     <application
         android:name=".Stario"
         android:allowBackup="false"
