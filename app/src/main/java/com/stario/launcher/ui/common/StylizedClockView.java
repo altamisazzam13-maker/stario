@@ -21,6 +21,9 @@ import java.util.Calendar;
 import java.util.Locale;
 
 public class StylizedClockView extends View {
+    public static final String BACKGROUND_ALPHA_KEY = "com.stario.BACKGROUND_ALPHA";
+    public static final String IMPERIAL_KEY = "com.stario.IMPERIAL";
+    public static final String DEPTH_ENABLED_KEY = "com.stario.DEPTH_ENABLED";
     private final Paint greetingPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint datePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint cardPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
