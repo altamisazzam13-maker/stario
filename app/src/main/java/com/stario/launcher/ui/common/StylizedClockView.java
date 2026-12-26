@@ -206,20 +206,8 @@ public class StylizedClockView extends View {
             case MotionEvent.ACTION_UP:
                 float dx = event.getX() - touchStartX;
                 float dy = event.getY() - touchStartY;
-                // Tarik ke bawah untuk masuk/keluar mode ubah jam
-                if (dy > 48f * density && Math.abs(dy) > Math.abs(dx)) {
-                    isEditMode = true;
-                    invalidate();
-                    return true;
-                }
-                // Tarik ke atas untuk mengunci kembali mode ubah
-                if (isEditMode && dy < -40f * density && Math.abs(dy) > Math.abs(dx)) {
-                    isEditMode = false;
-                    invalidate();
-                    return true;
-                }
-                // Saat mode ubah aktif, geser kiri/kanan di kartu jam untuk pindah Digital <-> Analog
-                if (isEditMode && Math.abs(dx) > 40f * density) {
+                // Langsung geser kiri/kanan di area kartu jam (kiri) untuk pindah Digital <-> Analog
+                if (leftCard.contains(touchStartX, touchStartY) && Math.abs(dx) > 35f * density && Math.abs(dx) > Math.abs(dy)) {
                     isAnalog = !isAnalog;
                     getContext().getApplicationContext().getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
                             .edit().putBoolean(PREF_ANALOG_MODE, isAnalog).apply();
