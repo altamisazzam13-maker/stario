@@ -273,11 +273,13 @@ public class HomeScreenDialog extends ActionDialog {
                                 .apply());
 
         setupSwitch(root.findViewById(R.id.depth_clock), root.findViewById(R.id.depth_clock_container),
-                clockPrefs.getBoolean(StylizedClockView.DEPTH_ENABLED_KEY, true),
-                (button, checked) ->
-                        clockPrefs.edit()
-                                .putBoolean(StylizedClockView.DEPTH_ENABLED_KEY, checked)
-                                .apply());
+                activity.getApplicationContext().getSharedPreferences("stario_clock_prefs", android.content.Context.MODE_PRIVATE)
+                        .getBoolean(StylizedClockView.DEPTH_ENABLED_KEY, true),
+                (button, checked) -> {
+                    clockPrefs.edit().putBoolean(StylizedClockView.DEPTH_ENABLED_KEY, checked).apply();
+                    activity.getApplicationContext().getSharedPreferences("stario_clock_prefs", android.content.Context.MODE_PRIVATE)
+                            .edit().putBoolean(StylizedClockView.DEPTH_ENABLED_KEY, checked).apply();
+                });
     }
 
     private void initWeatherSection() {

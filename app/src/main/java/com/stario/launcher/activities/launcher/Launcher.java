@@ -405,6 +405,7 @@ public class Launcher extends ThemedActivity {
                 .setInterpolator(new DecelerateInterpolator(2));
 
         super.onResume();
+        applyStatusBarVisibility();
     }
 
     @Override
@@ -510,4 +511,20 @@ public class Launcher extends ThemedActivity {
     public void onBackPressed() {
         setRearrangeable(false);
     }
+
+    private void applyStatusBarVisibility() {
+        try {
+            android.content.SharedPreferences cp = getApplicationContext().getSharedPreferences("stario_clock_prefs", android.content.Context.MODE_PRIVATE);
+            boolean show = cp.getBoolean(com.stario.launcher.ui.common.StylizedClockView.DEPTH_ENABLED_KEY, true);
+            androidx.core.view.WindowInsetsControllerCompat c =
+                    androidx.core.view.WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
+            if (show) {
+                c.show(androidx.core.view.WindowInsetsCompat.Type.statusBars());
+            } else {
+                c.setSystemBarsBehavior(androidx.core.view.WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+                c.hide(androidx.core.view.WindowInsetsCompat.Type.statusBars());
+            }
+        } catch (Throwable ignored) {}
+    }
+
 }
