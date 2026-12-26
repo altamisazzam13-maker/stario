@@ -288,8 +288,8 @@ public class StylizedClockView extends View {
         canvas.drawText(getFullDate(cal), centerX, greetingY + dateSize * 1.45f, datePaint);
 
         // 2. Two Rounded Square Cards Side by Side (margin samping rapi, tidak nyentuh tepi)
-        float horizontalPadding = w * 0.08f;
-        float gap = w * 0.05f;
+        float horizontalPadding = w * 0.02f;
+        float gap = w * 0.035f;
         float cardSize = (w - (horizontalPadding * 2f) - gap) / 2f;
         float totalW = cardSize * 2f + gap;
         float startX = (w - totalW) / 2f;
