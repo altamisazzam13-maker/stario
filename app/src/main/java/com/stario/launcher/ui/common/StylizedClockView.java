@@ -106,7 +106,7 @@ public class StylizedClockView extends View {
     }
 
     private void init(Context context) {
-        SharedPreferences sp = context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE);
+        SharedPreferences sp = context.getApplicationContext().getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE);
         isAnalog = sp.getBoolean(PREF_ANALOG_MODE, false);
 
         int surfaceColor = resolveThemeColor(context, "colorSurfaceContainer", Color.rgb(20, 17, 24));
@@ -221,7 +221,7 @@ public class StylizedClockView extends View {
                 // Saat mode ubah aktif, geser kiri/kanan di kartu jam untuk pindah Digital <-> Analog
                 if (isEditMode && Math.abs(dx) > 40f * density) {
                     isAnalog = !isAnalog;
-                    getContext().getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
+                    getContext().getApplicationContext().getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
                             .edit().putBoolean(PREF_ANALOG_MODE, isAnalog).apply();
                     invalidate();
                     return true;
